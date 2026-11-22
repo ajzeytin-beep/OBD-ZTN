@@ -1,0 +1,14 @@
+{
+  "name": "OBD-ZTN Diagnose",
+  "short_name": "OBD-ZTN",
+  "description": "Fahrzeuge per OBD2 auslesen und Reparaturleitfäden erstellen",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0f5ea8",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
