@@ -1,15 +1,15 @@
 import type { Transport } from "./transport";
 
 /**
- * Bekannte GATT-Services von BLE-ELM327-Adaptern. Die Hersteller verwenden
- * unterschiedliche UUIDs, deshalb probieren wir alle der Reihe nach.
+ * Bekannte GATT-Services von BLE-ELM327-Adaptern, in der Reihenfolge, in der
+ * sie probiert werden. Manche Adapter bieten mehrere davon an; der erste mit
+ * passenden Merkmalen (Benachrichtigen + Schreiben) wird verwendet.
  */
 const KNOWN_SERVICES: BluetoothServiceUUID[] = [
-  0xfff0, // viele China-Klone, Vgate iCar Pro BLE
-  0xffe0, // HM-10-basierte Adapter
+  "e7810a71-73ae-499d-8c15-faa9aef0c3f2", // Vgate iCar Pro BLE / 2S, vLinker, Veepeak
   0x18f0, // OBDLink CX / MX+ (BLE)
-  "e7810a71-73ae-499d-8c15-faa9aef0c3f2", // Vgate / Veepeak
-  "0000fff0-0000-1000-8000-00805f9b34fb",
+  0xfff0, // viele China-Klone
+  0xffe0, // HM-10-basierte Adapter
 ];
 
 const BLE_CHUNK = 20;
@@ -38,11 +38,20 @@ export class BluetoothTransport implements Transport {
     this.device.addEventListener("gattserverdisconnected", this.handleDisconnect);
 
     const server = await this.device.gatt!.connect();
-    const services = await server.getPrimaryServices();
-    for (const service of services) {
+    for (const uuid of KNOWN_SERVICES) {
+      let service: BluetoothRemoteGATTService;
+      try {
+        service = await server.getPrimaryService(uuid);
+      } catch {
+        continue; // Dienst gibt es an diesem Adapter nicht
+      }
       const chars = await service.getCharacteristics();
-      const notify = chars.find((c) => c.properties.notify || c.properties.indicate);
-      const write = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse);
+      const canNotify = (c: BluetoothRemoteGATTCharacteristic) => c.properties.notify || c.properties.indicate;
+      const canWrite = (c: BluetoothRemoteGATTCharacteristic) => c.properties.write || c.properties.writeWithoutResponse;
+      // Bevorzugt ein Merkmal, das beides kann (so arbeiten die Vgate-Adapter)
+      const both = chars.find((c) => canNotify(c) && canWrite(c));
+      const notify = both ?? chars.find(canNotify);
+      const write = both ?? chars.find(canWrite);
       if (notify && write) {
         this.notifyChar = notify;
         this.writeChar = write;
