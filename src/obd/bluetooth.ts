@@ -5,11 +5,13 @@ import type { Transport } from "./transport";
  * sie probiert werden. Manche Adapter bieten mehrere davon an; der erste mit
  * passenden Merkmalen (Benachrichtigen + Schreiben) wird verwendet.
  */
-const KNOWN_SERVICES: BluetoothServiceUUID[] = [
+// Immer in voller 128-Bit-Schreibweise: Bluefy (iOS) verarbeitet Kurzformen
+// wie 0xFFF0 nicht zuverlässig.
+const KNOWN_SERVICES: string[] = [
   "e7810a71-73ae-499d-8c15-faa9aef0c3f2", // Vgate iCar Pro BLE / 2S, vLinker, Veepeak
-  0x18f0, // OBDLink CX / MX+ (BLE)
-  0xfff0, // viele China-Klone
-  0xffe0, // HM-10-basierte Adapter
+  "000018f0-0000-1000-8000-00805f9b34fb", // OBDLink CX / MX+ (BLE)
+  "0000fff0-0000-1000-8000-00805f9b34fb", // viele China-Klone
+  "0000ffe0-0000-1000-8000-00805f9b34fb", // HM-10-basierte Adapter
 ];
 
 const BLE_CHUNK = 20;
