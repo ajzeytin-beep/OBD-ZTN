@@ -16,7 +16,14 @@ und zum Erstellen von Reparaturleitfäden: als KI-Entwurf mit Claude, danach fre
 - Alle Daten bleiben lokal im Browser (IndexedDB); Sicherung als JSON exportieren/importieren
 - Offline nutzbar (Service Worker). Internet wird nur für die KI-Leitfäden gebraucht.
 
-## Starten
+## Online nutzen
+
+Die App wird bei jedem Push auf `main` automatisch veröffentlicht:
+**https://ajzeytin-beep.github.io/OBD-ZTN/**
+
+Im Chrome auf Android öffnen und über das Menü „Zum Startbildschirm hinzufügen“ wie eine App installieren.
+
+## Lokal starten
 
 ```bash
 npm install
