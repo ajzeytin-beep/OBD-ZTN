@@ -77,3 +77,36 @@ describe("Elm327 mit Simulator", () => {
     expect(await elm.send("ATE0", 200)).toEqual(["OK"]);
   });
 });
+
+describe("Elm327 bei verspäteten Antworten", () => {
+  it("ordnet eine verspätete Antwort nicht dem nächsten Befehl zu", async () => {
+    let delayNext = true;
+    const inner = new SimulatorTransport(0);
+    const slow: Transport = {
+      label: "slow",
+      onData: null,
+      onDisconnect: null,
+      connect: () => inner.connect(),
+      disconnect: () => inner.disconnect(),
+      write: async (d) => {
+        if (delayNext) {
+          delayNext = false;
+          // Antwort kommt erst nach dem Timeout an
+          inner.onData = (c) => setTimeout(() => slow.onData?.(c), 60);
+          await inner.write(d);
+          inner.onData = (c) => slow.onData?.(c);
+          return;
+        }
+        await inner.write(d);
+      },
+    };
+    inner.onData = (c) => slow.onData?.(c);
+    const elm = new Elm327(slow);
+    await slow.connect();
+    await elm.send("ATE0", 200);
+    delayNext = true;
+    await expect(elm.readPid(0x33, 20)).rejects.toThrow("Zeitüberschreitung");
+    await new Promise((r) => setTimeout(r, 100)); // verspätete Antwort trifft ein
+    expect(await elm.readPid(0x2f, 200)).toBeCloseTo(62, 0); // nicht 101 (Luftdruck)
+  });
+});

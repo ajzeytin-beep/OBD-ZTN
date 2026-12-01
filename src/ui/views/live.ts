@@ -4,6 +4,7 @@ import { PIDS, pidHex, type PidDefinition } from "../../obd/pids";
 
 const DEFAULT_PIDS = [0x0c, 0x0d, 0x05, 0x04, 0x11, 0x06, 0x07, 0x0f, 0x10, 0x42, 0x5c];
 const KEY = "obd-ztn-live-pids";
+const MAX_FAILURES = 5;
 
 function loadSelection(): number[] {
   try {
@@ -96,6 +97,7 @@ export function liveView(root: HTMLElement) {
 
   const loop = async () => {
     let count = 0;
+    let failures = 0;
     let since = performance.now();
     while (running && !stopped && app.connected) {
       const pids = selected.filter((p) => app.elm?.supportedPids.has(p));
@@ -103,7 +105,7 @@ export function liveView(root: HTMLElement) {
       for (const pid of pids) {
         if (!running || stopped || !app.elm) break;
         try {
-          const v = await app.elm.readPid(pid);
+          const v = await app.elm.readPid(pid, 2500);
           values.set(pid, v);
           count++;
           const snap = root.querySelector<HTMLButtonElement>("#snapshot");
@@ -114,11 +116,17 @@ export function liveView(root: HTMLElement) {
             t.value.textContent = format(def, v);
             setBar(t.bar, def, v);
           }
+          failures = 0;
         } catch (e) {
-          running = false;
-          toast(`Lesefehler: ${errorMessage(e)}`, "error");
-          render();
-          return;
+          // Einzelne Aussetzer (Bluetooth-Paketverlust) sind normal: überspringen.
+          // Erst nach mehreren Fehlern in Folge ist die Verbindung wirklich weg.
+          failures++;
+          if (failures >= MAX_FAILURES) {
+            running = false;
+            toast(`Verbindung gestört: ${errorMessage(e)}`, "error");
+            render();
+            return;
+          }
         }
       }
       const now = performance.now();

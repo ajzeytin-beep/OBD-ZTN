@@ -28,10 +28,15 @@ export function bytesToHex(bytes: number[]): string {
  *     "0:490201314731"
  *     "1:4A433534..."
  *   und werden zu einer Nachricht zusammengesetzt und auf die Länge gekürzt.
+ * - Bei eingeschalteten Headern (11-Bit-CAN, z. B. "7E8 04 41 5E 00 09") werden
+ *   Absender-ID und ISO-TP-Steuerbyte entfernt; Mehrfachrahmen werden je
+ *   Steuergerät zusammengesetzt. Manche Adapter ignorieren ATH0 oder wurden von
+ *   anderen Apps umkonfiguriert, deshalb verstehen wir beide Formate.
  */
 export function assembleMessages(lines: string[]): number[][] {
   const messages: number[][] = [];
   let multi: { length: number; hex: string } | null = null;
+  const tp = new Map<string, { length: number; data: number[] }>();
 
   const flush = () => {
     if (multi) {
@@ -44,7 +49,26 @@ export function assembleMessages(lines: string[]): number[][] {
     const line = compact(raw);
     if (!line) continue;
     const frame = /^([0-9A-F]):([0-9A-F]*)$/.exec(line);
-    if (/^[0-9A-F]{3}$/.test(line)) {
+    const headered = /^(7E[8-9A-F])((?:[0-9A-F]{2})+)$/.exec(line);
+    if (headered) {
+      flush();
+      const [id, bytes] = [headered[1], hexToBytes(headered[2])];
+      const pci = bytes[0] >> 4;
+      if (pci === 0) {
+        messages.push(bytes.slice(1, 1 + (bytes[0] & 0x0f)));
+      } else if (pci === 1) {
+        tp.set(id, { length: ((bytes[0] & 0x0f) << 8) | bytes[1], data: bytes.slice(2) });
+      } else if (pci === 2) {
+        const m = tp.get(id);
+        if (m) {
+          m.data.push(...bytes.slice(1));
+          if (m.data.length >= m.length) {
+            messages.push(m.data.slice(0, m.length));
+            tp.delete(id);
+          }
+        }
+      }
+    } else if (/^[0-9A-F]{3}$/.test(line)) {
       flush();
       multi = { length: parseInt(line, 16), hex: "" };
     } else if (frame && multi) {

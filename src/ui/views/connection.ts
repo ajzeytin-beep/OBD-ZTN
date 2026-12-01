@@ -103,9 +103,16 @@ function connectCard() {
         "div",
         { class: "connect-option" },
         h("h3", null, "Bluetooth LE"),
-        h("p", null, "Für BLE-Adapter wie Vgate iCar Pro BLE, OBDLink CX, Veepeak BLE. Funktioniert in Chrome/Edge auf Android, Windows, macOS und ChromeOS."),
+        h("p", null, "Für BLE-Adapter wie Vgate iCar Pro 2S, OBDLink CX, Veepeak BLE. Funktioniert in Chrome/Edge auf Android, Windows, macOS und ChromeOS sowie auf dem iPhone im Browser „Bluefy“."),
         h("button", { class: "btn primary", disabled: busy || !ble, onclick: () => void connectWith(() => new BluetoothTransport()) }, "Bluetooth-Adapter suchen"),
-        !ble && h("small", { class: "hint warn" }, "Web Bluetooth ist in diesem Browser nicht verfügbar (z. B. Firefox, Safari/iOS)."),
+        !ble &&
+          h(
+            "small",
+            { class: "hint warn" },
+            /iPhone|iPad/.test(navigator.userAgent)
+              ? "Safari unterstützt kein Bluetooth im Browser. Öffne die App im kostenlosen Browser „Bluefy“ aus dem App Store."
+              : "Web Bluetooth ist in diesem Browser nicht verfügbar. Bitte Chrome oder Edge verwenden.",
+          ),
       ),
       h(
         "div",

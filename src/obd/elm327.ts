@@ -53,7 +53,14 @@ export class Elm327 {
   private handleData(chunk: string) {
     this.buffer += chunk;
     const idx = this.buffer.indexOf(">");
-    if (idx === -1 || !this.pending) return;
+    if (idx === -1) return;
+    if (!this.pending) {
+      // Verspätete Antwort auf einen bereits abgelaufenen Befehl: verwerfen,
+      // sonst würde sie dem nächsten Befehl zugeordnet.
+      this.logger?.("rx", `(verspätet, verworfen) ${this.buffer.slice(0, idx).trim()}`);
+      this.buffer = this.buffer.slice(idx + 1);
+      return;
+    }
     const raw = this.buffer.slice(0, idx);
     this.buffer = this.buffer.slice(idx + 1);
     this.logger?.("rx", raw.trim());
@@ -153,16 +160,16 @@ export class Elm327 {
   }
 
   /** Liest einen Mode-01-PID und rechnet ihn in einen Messwert um (null = keine Daten). */
-  async readPid(pid: number): Promise<number | null> {
+  async readPid(pid: number, timeoutMs?: number): Promise<number | null> {
     const def = PID_BY_NUMBER.get(pid);
     if (!def) throw new ObdError(`PID ${pidHex(pid)} ist nicht definiert`);
-    const data = await this.readRaw(pid);
+    const data = await this.readRaw(pid, timeoutMs);
     if (!data || data.length < def.bytes) return null;
     return def.decode(data);
   }
 
-  private async readRaw(pid: number): Promise<number[] | null> {
-    const lines = await this.query(`01${pidHex(pid)}`);
+  private async readRaw(pid: number, timeoutMs?: number): Promise<number[] | null> {
+    const lines = await this.query(`01${pidHex(pid)}`, timeoutMs);
     for (const msg of assembleMessages(lines)) {
       if (msg[0] === 0x41 && msg[1] === pid) return msg.slice(2);
     }

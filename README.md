@@ -42,12 +42,12 @@ Für KI-Leitfäden unter **Einstellungen** einen Anthropic-API-Schlüssel hinter
 
 | Verbindung | Browser | Adapter |
 |---|---|---|
-| Bluetooth LE | Chrome/Edge auf Android, Windows, macOS, ChromeOS | BLE-ELM327 (z. B. OBDLink CX, Vgate iCar Pro BLE) |
+| Bluetooth LE | Chrome/Edge auf Android, Windows, macOS, ChromeOS; iPhone/iPad im Browser **Bluefy** | BLE-ELM327 (z. B. OBDLink CX, Vgate iCar Pro BLE) |
 | USB / Seriell | Chrome/Edge am Desktop | USB-ELM327 oder gekoppelter Bluetooth-Classic-Adapter |
 | Simulator | alle | – |
 
-Nicht unterstützt: **iPhone/iPad** (Safari hat weder Web Bluetooth noch Web Serial), Firefox
-und WLAN-Adapter (Browser können keine TCP-Verbindungen öffnen).
+Nicht unterstützt: Safari und Firefox (kein Web Bluetooth – auf dem iPhone daher Bluefy verwenden)
+und WLAN-Adapter (Browser können keine TCP-Verbindungen öffnen). Getestet mit Vgate iCar Pro 2S.
 
 Web Bluetooth und Web Serial funktionieren nur über `https://` oder `localhost`.
 
