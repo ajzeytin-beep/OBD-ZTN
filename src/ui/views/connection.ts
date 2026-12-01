@@ -24,7 +24,7 @@ async function connectWith(make: () => Transport) {
     toast(`Verbunden: ${app.info?.protocolName}`, "ok");
     await autoSelectVehicle();
   } catch (e) {
-    toast(`Verbindung fehlgeschlagen: ${errorMessage(e)}`, "error");
+    toast(`Verbindung fehlgeschlagen: ${errorMessage(e)} – Details im Kommunikationsprotokoll unten.`, "error");
   }
 }
 
@@ -129,6 +129,20 @@ function connectCard() {
         h("h3", null, "Simulator"),
         h("p", null, "Simuliertes Fahrzeug mit Zündaussetzern (P0301), magerem Gemisch (P0171) und laufenden Live-Daten – zum Ausprobieren ohne Auto."),
         h("button", { class: "btn", disabled: busy, onclick: () => void connectWith(() => new SimulatorTransport()) }, "Simulator starten"),
+      ),
+    ),
+    h(
+      "details",
+      { class: "help" },
+      h("summary", null, "Verbindung klappt nicht?"),
+      h(
+        "ol",
+        null,
+        h("li", null, "Andere OBD-Apps vollständig schließen (auch im Hintergrund). Ein Bluetooth-LE-Adapter nimmt immer nur eine Verbindung an."),
+        h("li", null, "Adapter für 10 Sekunden ausstecken und wieder einstecken, Zündung an."),
+        h("li", null, "Den Adapter nicht in den Bluetooth-Einstellungen des Handys koppeln. Ist er dort gekoppelt: „Gerät ignorieren“."),
+        h("li", null, "iPhone: In den iOS-Einstellungen → Bluefy → Bluetooth erlauben. Android: Standort und Bluetooth einschalten."),
+        h("li", null, "Hilft das nicht: unten das Kommunikationsprotokoll öffnen und den Inhalt schicken."),
       ),
     ),
     h(

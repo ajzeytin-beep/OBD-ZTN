@@ -49,10 +49,13 @@ class AppState {
     this.connecting = true;
     this.emit();
     const elm = new Elm327(transport);
-    elm.logger = (dir, text) => {
-      this.log.push(`${dir === "tx" ? "→" : "←"} ${text.replace(/\r/g, " ⏎ ")}`);
+    const push = (line: string) => {
+      const t = new Date().toLocaleTimeString("de-DE");
+      this.log.push(`${t} ${line}`);
       if (this.log.length > 300) this.log.splice(0, this.log.length - 300);
     };
+    elm.logger = (dir, text) => push(`${dir === "tx" ? "→" : "←"} ${text.replace(/\r/g, " ⏎ ")}`);
+    transport.onLog = (text) => push(`ℹ ${text}`);
     transport.onDisconnect = () => {
       this.reset();
       this.emit();
@@ -65,6 +68,7 @@ class AppState {
       const status = await elm.readMonitorStatus().catch(() => null);
       this.milOn = status?.milOn ?? null;
     } catch (e) {
+      transport.onLog?.(`Abbruch: ${e instanceof Error ? e.message : String(e)}`);
       await transport.disconnect().catch(() => {});
       this.reset();
       throw e;

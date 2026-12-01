@@ -12,4 +12,6 @@ export interface Transport {
   onData: ((chunk: string) => void) | null;
   /** Wird aufgerufen, wenn die Verbindung unerwartet abbricht. */
   onDisconnect: (() => void) | null;
+  /** Optionale Diagnosemeldungen des Transports (landen im Kommunikationsprotokoll). */
+  onLog?: ((text: string) => void) | null;
 }

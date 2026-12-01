@@ -54,7 +54,8 @@ export function toast(message: string, kind: "info" | "error" | "ok" = "info") {
 export function errorMessage(e: unknown): string {
   if (e instanceof DOMException && e.name === "NotFoundError") return "Kein Gerät ausgewählt.";
   if (e instanceof Error) return e.message;
-  return String(e);
+  if (e instanceof DOMException) return `${e.name}: ${e.message}`;
+  return `Fehlercode ${String(e)}`;
 }
 
 export function download(filename: string, content: string, type = "text/plain") {
