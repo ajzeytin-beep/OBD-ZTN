@@ -80,6 +80,7 @@ describe("isCanProtocol", () => {
 describe("describeDtc", () => {
   it("kennt häufige Codes und ordnet unbekannte ein", () => {
     expect(describeDtc("P0301")).toContain("Zylinder 1");
+    expect(describeDtc("P041B")).toBe("AGR-Temperatursensor B – Bereich/Funktion");
     expect(describeDtc("P0399")).toContain("Zündsystem");
     expect(describeDtc("B1234")).toContain("Karosserie");
   });
